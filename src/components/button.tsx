@@ -5,7 +5,14 @@ interface Props {
   isFullWidth?: boolean;
   children: React.ReactNode;
   onClick?: () => void;
+  ariaLabel?: string;
 }
+
+// On reload, Firefox re-enables a button that was enabled before, even if the
+// server rendered it as disabled, so it could be used before hydration.
+// autocomplete="off" prevents this, but is not part of React's button types.
+// See https://bugzilla.mozilla.org/show_bug.cgi?id=654072
+const preventStateRestore = { autoComplete: "off" };
 
 export default function Button({
   isSubmit = false,
@@ -13,6 +20,7 @@ export default function Button({
   isDisabled = false,
   isFullWidth = false,
   onClick,
+  ariaLabel,
   children,
 }: Props) {
   const colorClasses = isDisabled
@@ -27,6 +35,8 @@ export default function Button({
       type={isSubmit ? "submit" : "button"}
       className={classes}
       disabled={isDisabled}
+      aria-label={ariaLabel}
+      {...preventStateRestore}
       {...(onClick ? { onClick } : {})}
     >
       {children}

@@ -17,6 +17,7 @@ This is a savings dashboard application that allows users to track their savings
 - **Linting**: ESLint + Prettier
 - **Package Manager**: pnpm
 - **Database**: Prisma with PostgreSQL
+- **Passkeys**: SimpleWebAuthn (`@simplewebauthn/server` and `@simplewebauthn/browser`)
 - **Charts**: Recharts for financial data visualization
 - **Version Control**: Git
 - **Environment Variables**: Node.js native `--env-file` parameter for testing environment

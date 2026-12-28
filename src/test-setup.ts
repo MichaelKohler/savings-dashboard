@@ -43,6 +43,17 @@ export const mockPrisma = {
     update: vi.fn(),
     delete: vi.fn(),
   },
+  passkey: {
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    deleteMany: vi.fn(),
+  },
+  passkeyChallenge: {
+    create: vi.fn(),
+    deleteMany: vi.fn(),
+  },
 };
 
 vi.mock("~/lib/db.server", () => ({

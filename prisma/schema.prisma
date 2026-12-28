@@ -21,6 +21,34 @@ model User {
   groups Group[]
   types Type[]
   balances Balance[]
+  passkeys Passkey[]
+}
+
+model Passkey {
+  id           String   @id @default(cuid())
+  credentialId String   @unique
+  publicKey    Bytes
+  counter      BigInt
+  transports   String[]
+  name         String
+
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  userId String
+
+  @@index([userId])
+}
+
+/// Pending WebAuthn challenges. A row is deleted when consumed, so each challenge works once.
+model PasskeyChallenge {
+  challenge String   @id
+  purpose   String
+  userId    String?
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 model Password {

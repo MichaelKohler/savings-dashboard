@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import {
+  browserSupportsWebAuthn,
+  startAuthentication,
+} from "@simplewebauthn/browser";
 import Button from "~/components/button";
 import { toFieldErrors } from "~/lib/fieldErrors";
 import { actions, isInputError } from "astro:actions";
@@ -7,6 +11,19 @@ interface LoginFormProps {
   redirectTo: string;
 }
 
+const PASSKEY_FAILED_MESSAGE = "Passkey sign-in failed. Please try again.";
+
+const toPasskeyErrorMessage = (error: unknown) => {
+  // Browsers report a dismissed or timed out prompt as NotAllowedError
+  const isCancelled =
+    error instanceof Error &&
+    (error.name === "NotAllowedError" || error.name === "AbortError");
+
+  return isCancelled
+    ? "Passkey sign-in was cancelled or timed out."
+    : PASSKEY_FAILED_MESSAGE;
+};
+
 export default function LoginForm({ redirectTo }: LoginFormProps) {
   const [errors, setErrors] = useState<{
     email?: string;
@@ -14,6 +31,9 @@ export default function LoginForm({ redirectTo }: LoginFormProps) {
   }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFormValid, setIsFormValid] = useState(false);
+  const [isPasskeyPending, setIsPasskeyPending] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string>();
+  const rememberRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -38,6 +58,7 @@ export default function LoginForm({ redirectTo }: LoginFormProps) {
     e.preventDefault();
     setIsSubmitting(true);
     setErrors({});
+    setPasskeyError(undefined);
 
     const formData = new FormData(e.currentTarget);
 
@@ -57,6 +78,49 @@ export default function LoginForm({ redirectTo }: LoginFormProps) {
 
     if (data) {
       window.location.href = data.redirect || redirectTo;
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    setErrors({});
+    setPasskeyError(undefined);
+
+    if (!browserSupportsWebAuthn()) {
+      setPasskeyError("This browser does not support passkeys.");
+      return;
+    }
+
+    const remember = rememberRef.current?.checked ?? false;
+    setIsPasskeyPending(true);
+
+    const fail = (message: string) => {
+      setPasskeyError(message);
+      setIsPasskeyPending(false);
+    };
+
+    try {
+      const start = await actions.startPasskeyLogin();
+      if (start.error) {
+        fail(start.error.message || PASSKEY_FAILED_MESSAGE);
+        return;
+      }
+
+      const response = await startAuthentication({
+        optionsJSON: start.data.options,
+      });
+      const finish = await actions.finishPasskeyLogin({
+        response,
+        remember,
+        redirectTo,
+      });
+      if (finish.error) {
+        fail(finish.error.message || PASSKEY_FAILED_MESSAGE);
+        return;
+      }
+
+      window.location.href = finish.data.redirect || redirectTo;
+    } catch (error) {
+      fail(toPasskeyErrorMessage(error));
     }
   };
 
@@ -123,12 +187,31 @@ export default function LoginForm({ redirectTo }: LoginFormProps) {
         </div>
 
         <input type="hidden" name="redirectTo" value={redirectTo} />
-        <Button isSubmit isFullWidth isDisabled={isSubmitting || !isFormValid}>
-          {isSubmitting ? "Logging in..." : "Log in"}
-        </Button>
+        <div className="flex flex-col gap-x-4 sm:flex-row">
+          <Button
+            isSubmit
+            isFullWidth
+            isDisabled={isSubmitting || isPasskeyPending || !isFormValid}
+          >
+            {isSubmitting ? "Logging in..." : "Log in"}
+          </Button>
+          <Button
+            isFullWidth
+            isDisabled={isSubmitting || isPasskeyPending}
+            onClick={handlePasskeyLogin}
+          >
+            {isPasskeyPending ? "Signing in..." : "Sign in with Passkey"}
+          </Button>
+        </div>
+        {passkeyError && (
+          <div className="text-mkerror" role="alert">
+            {passkeyError}
+          </div>
+        )}
         <div className="mt-4 flex items-center justify-between">
           <div className="flex items-center">
             <input
+              ref={rememberRef}
               id="remember"
               name="remember"
               type="checkbox"
