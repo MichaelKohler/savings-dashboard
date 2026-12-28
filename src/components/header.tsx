@@ -47,7 +47,7 @@ export default function Header({ user }: { user?: User | null }) {
         className={
           menuOpen
             ? "mt-9 min-h-screen w-full justify-between"
-            : "hidden w-full items-center justify-between lg:flex"
+            : "hidden w-full items-center justify-between xl:flex"
         }
       >
         <nav
@@ -59,7 +59,7 @@ export default function Header({ user }: { user?: User | null }) {
                 href="/accounts"
                 className={`text-white-700 flex ${
                   menuOpen ? "border-b py-12" : "px-8 py-2"
-                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 lg:text-base`}
+                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 xl:text-base`}
               >
                 Accounts
               </a>
@@ -67,7 +67,7 @@ export default function Header({ user }: { user?: User | null }) {
                 href="/groups"
                 className={`text-white-700 flex ${
                   menuOpen ? "border-b py-12" : "px-8 py-2"
-                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 lg:text-base`}
+                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 xl:text-base`}
               >
                 Groups
               </a>
@@ -75,7 +75,7 @@ export default function Header({ user }: { user?: User | null }) {
                 href="/types"
                 className={`text-white-700 flex ${
                   menuOpen ? "border-b py-12" : "px-8 py-2"
-                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 lg:text-base`}
+                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 xl:text-base`}
               >
                 Types
               </a>
@@ -83,7 +83,7 @@ export default function Header({ user }: { user?: User | null }) {
                 href="/balances"
                 className={`text-white-700 flex ${
                   menuOpen ? "border-b py-12" : "px-8 py-2"
-                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 lg:text-base`}
+                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 xl:text-base`}
               >
                 Balances
               </a>
@@ -91,15 +91,23 @@ export default function Header({ user }: { user?: User | null }) {
                 href="/charts"
                 className={`text-white-700 flex ${
                   menuOpen ? "border-b py-12" : "px-8 py-2"
-                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 lg:text-base`}
+                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 xl:text-base`}
               >
                 Charts
+              </a>
+              <a
+                href="/passkeys"
+                className={`text-white-700 flex ${
+                  menuOpen ? "border-b py-12" : "px-8 py-2"
+                } hover:text-mklight-300 focus:text-mklight-300 text-3xl font-semibold hover:transition-colors hover:duration-300 xl:text-base`}
+              >
+                Passkeys
               </a>
             </>
           ) : null}
         </nav>
 
-        <section className="mt-8 lg:mt-0">
+        <section className="mt-8 xl:mt-0">
           {user ? (
             <button
               onClick={handleLogout}
@@ -124,7 +132,7 @@ export default function Header({ user }: { user?: User | null }) {
         aria-controls="basic-navbar-nav"
         aria-expanded={menuOpen}
         aria-label="Toggle navigation"
-        className="text-white-100 bg-mk-tertiary hover:bg-mk-secondary active:bg-mk-secondary absolute top-3 right-3 h-10 w-10 rounded lg:hidden"
+        className="text-white-100 bg-mk-tertiary hover:bg-mk-secondary active:bg-mk-secondary absolute top-3 right-3 h-10 w-10 rounded xl:hidden"
       >
         {menuOpen ? "✕" : "☰"}
       </button>

@@ -49,6 +49,9 @@ async function main() {
   });
 
   console.log(`Password for user ${email} changed successfully. 🌱`);
+  console.log(
+    "Note: Existing passkeys keep working. If the old password was compromised, also check the registered passkeys on the /passkeys page and remove any you do not recognize."
+  );
 }
 
 main()

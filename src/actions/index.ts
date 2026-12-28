@@ -15,10 +15,22 @@ import {
   deleteGroupAction,
 } from "./groups";
 import { createTypeAction, updateTypeAction, deleteTypeAction } from "./types";
+import {
+  startPasskeyRegistrationAction,
+  finishPasskeyRegistrationAction,
+  deletePasskeyAction,
+  startPasskeyLoginAction,
+  finishPasskeyLoginAction,
+} from "./passkeys";
 
 export const server = {
   login,
   logout: logoutAction,
+  startPasskeyRegistration: startPasskeyRegistrationAction,
+  finishPasskeyRegistration: finishPasskeyRegistrationAction,
+  deletePasskey: deletePasskeyAction,
+  startPasskeyLogin: startPasskeyLoginAction,
+  finishPasskeyLogin: finishPasskeyLoginAction,
   createAccount: createAccountAction,
   updateAccount: updateAccountAction,
   deleteAccount: deleteAccountAction,

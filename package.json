@@ -46,6 +46,8 @@
     "@astrojs/react": "^7.1.9",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.7.0",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",

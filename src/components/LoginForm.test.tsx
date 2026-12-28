@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  type MockInstance,
+} from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 import LoginForm from "~/components/LoginForm";
@@ -410,5 +418,176 @@ describe("LoginForm", () => {
     });
 
     expect(submitButton).toBeEnabled();
+  });
+
+  describe("passkey sign-in", () => {
+    const bytes = (value: string) => new TextEncoder().encode(value).buffer;
+    const credential = {
+      id: "aWQ",
+      rawId: bytes("id"),
+      type: "public-key",
+      response: {
+        authenticatorData: bytes("data"),
+        clientDataJSON: bytes("client"),
+        signature: bytes("signature"),
+      },
+      getClientExtensionResults: () => ({}),
+    };
+    const credentials = {
+      get: async (): Promise<Credential | null> => null,
+    };
+    const passkeyButton = () =>
+      screen.getByRole("button", { name: "Sign in with Passkey" });
+    let getCredential: MockInstance<typeof credentials.get>;
+
+    beforeEach(() => {
+      // The test environment has no WebAuthn, so provide the browser APIs
+      vi.stubGlobal("PublicKeyCredential", () => undefined);
+      Object.defineProperty(navigator, "credentials", {
+        configurable: true,
+        value: credentials,
+      });
+      getCredential = vi
+        .spyOn(credentials, "get")
+        .mockResolvedValue(credential);
+      vi.mocked(actions.startPasskeyLogin).mockResolvedValue({
+        data: { options: { challenge: "Y2hhbGxlbmdl" } },
+        error: undefined,
+      });
+      vi.mocked(actions.finishPasskeyLogin).mockResolvedValue({
+        data: { success: true, redirect: "/dashboard" },
+        error: undefined,
+      });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, "credentials");
+    });
+
+    it("signs in without email or password and redirects", async () => {
+      render(<LoginForm redirectTo="/accounts" />);
+      expect(passkeyButton()).toBeEnabled();
+      fireEvent.click(passkeyButton());
+
+      await waitFor(() => {
+        expect(window.location.href).toBe("/dashboard");
+      });
+      expect(actions.finishPasskeyLogin).toHaveBeenCalledWith({
+        response: expect.objectContaining({ id: "aWQ" }),
+        remember: false,
+        redirectTo: "/accounts",
+      });
+      expect(actions.login).not.toHaveBeenCalled();
+    });
+
+    it("passes the remember me state at click time", async () => {
+      render(<LoginForm redirectTo="/" />);
+      const remember = screen.getByLabelText(/Remember me/);
+      fireEvent.click(remember);
+      fireEvent.click(passkeyButton());
+      fireEvent.click(remember);
+
+      await waitFor(() => {
+        expect(actions.finishPasskeyLogin).toHaveBeenCalledWith(
+          expect.objectContaining({ remember: true })
+        );
+      });
+    });
+
+    it("falls back to redirectTo without a redirect in the response", async () => {
+      vi.mocked(actions.finishPasskeyLogin).mockResolvedValue({
+        data: { success: true, redirect: "" },
+        error: undefined,
+      });
+
+      render(<LoginForm redirectTo="/accounts" />);
+      fireEvent.click(passkeyButton());
+
+      await waitFor(() => {
+        expect(window.location.href).toBe("/accounts");
+      });
+    });
+
+    it("disables both buttons while signing in", () => {
+      getCredential.mockImplementation(() => new Promise(() => undefined));
+
+      render(<LoginForm redirectTo="/" />);
+      fireEvent.change(screen.getByLabelText(/Email address/), {
+        target: { value: "test@example.com" },
+      });
+      fireEvent.change(screen.getByLabelText(/Password/), {
+        target: { value: "password123" },
+      });
+      fireEvent.click(passkeyButton());
+
+      expect(
+        screen.getByRole("button", { name: "Signing in..." })
+      ).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Log in" })).toBeDisabled();
+    });
+
+    it("shows a friendly message when the prompt is cancelled", async () => {
+      getCredential.mockRejectedValue(
+        new DOMException("Denied", "NotAllowedError")
+      );
+
+      render(<LoginForm redirectTo="/" />);
+      fireEvent.click(passkeyButton());
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Passkey sign-in was cancelled or timed out."
+      );
+      expect(passkeyButton()).toBeEnabled();
+      expect(actions.finishPasskeyLogin).not.toHaveBeenCalled();
+    });
+
+    it("shows a message when the browser lacks passkey support", () => {
+      vi.stubGlobal("PublicKeyCredential", undefined);
+
+      render(<LoginForm redirectTo="/" />);
+      fireEvent.click(passkeyButton());
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This browser does not support passkeys."
+      );
+      expect(actions.startPasskeyLogin).not.toHaveBeenCalled();
+    });
+
+    it.each(["startPasskeyLogin", "finishPasskeyLogin"] as const)(
+      "shows the error returned by %s",
+      async (action) => {
+        vi.mocked(actions[action]).mockResolvedValue({
+          data: undefined,
+          error: new ActionError({
+            code: "UNAUTHORIZED",
+            message: "Passkey sign-in failed",
+          }),
+        });
+
+        render(<LoginForm redirectTo="/" />);
+        fireEvent.click(passkeyButton());
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "Passkey sign-in failed"
+        );
+        expect(passkeyButton()).toBeEnabled();
+        expect(window.location.href).toBe("");
+      }
+    );
+
+    it("recovers when an action rejects", async () => {
+      vi.mocked(actions.startPasskeyLogin).mockRejectedValue(
+        new Error("Network error")
+      );
+
+      render(<LoginForm redirectTo="/" />);
+      fireEvent.click(passkeyButton());
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Passkey sign-in failed. Please try again."
+      );
+      expect(passkeyButton()).toBeEnabled();
+    });
   });
 });

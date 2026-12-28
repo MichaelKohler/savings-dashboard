@@ -47,6 +47,19 @@ The database seed script creates a new user with some data you can use to get st
 - Email: `rachel@remix.run`
 - Password: `rachelrox`
 
+### Passkeys
+
+Passkeys need two environment variables describing where the app is served:
+
+- `RP_ID`: the domain without scheme or port, e.g. `localhost` or `savings.example.com`
+- `RP_ORIGIN`: the full origin as shown in the browser, e.g. `http://localhost:4321` or `https://savings.example.com`
+
+If either is missing, only passkey operations fail. Browsers require HTTPS for passkeys everywhere except `localhost`. Changing `RP_ID` makes existing passkeys unusable.
+
+Logged-in users add and remove passkeys on the `/passkeys` page. Both require the account password. Changing the password does not remove existing passkeys, so check them as well if the password was compromised.
+
+Starting a passkey login is limited to 20 attempts per minute and client IP address. The limit is kept in memory per server process. Behind a reverse proxy, the client address is only taken from `X-Forwarded-For` for hosts listed in `security.allowedDomains` in `astro.config.mjs`.
+
 ### Database Migrations
 
 This project uses Prisma Migrate for database schema management.
@@ -99,12 +112,15 @@ To build and run the application in production mode:
    docker run -p 3000:3000 \
      -e DATABASE_URL="your_database_url" \
      -e SESSION_SECRET="your_session_secret" \
+     -e RP_ID="your_domain" \
+     -e RP_ORIGIN="https://your_domain" \
      savings-dashboard
    ```
 
    Make sure to provide:
    - `DATABASE_URL`: Connection string to your PostgreSQL database
    - `SESSION_SECRET`: A secure random string (minimum 32 characters)
+   - `RP_ID` and `RP_ORIGIN`: Only needed for [passkeys](#passkeys)
 
 The application will be available at `http://localhost:3000`.
 

@@ -81,6 +81,10 @@ describe("Header", () => {
       "href",
       "/charts"
     );
+    expect(screen.getByRole("link", { name: /passkeys/i })).toHaveAttribute(
+      "href",
+      "/passkeys"
+    );
   });
 
   it("shows logout button when user is logged in", () => {
@@ -114,6 +118,9 @@ describe("Header", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /charts/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /passkeys/i })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /logout/i })

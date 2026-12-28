@@ -1,0 +1,16 @@
+---
+import Layout from "~/layouts/Layout.astro";
+import PasskeyForm from "~/components/PasskeyForm";
+import PasskeysList from "~/components/PasskeysList";
+import { requireUserId } from "~/lib/session.server";
+import { listPasskeys } from "~/models/passkey.server";
+
+const userId = requireUserId(Astro.locals);
+const passkeys = await listPasskeys(userId);
+---
+
+<Layout title="Passkeys">
+  <h1 class="text-2xl font-bold">Passkeys</h1>
+  <PasskeysList passkeys={passkeys} client:load />
+  <PasskeyForm client:load />
+</Layout>
